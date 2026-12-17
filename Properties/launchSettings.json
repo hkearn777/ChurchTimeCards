@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "ChurchTimeCards": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "hotReloadEnabled": false,
+      "applicationUrl": "http://localhost:5000;https://localhost:5001",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES": ""
+      }
+    },
+    "ChurchTimeCards-CLI": {
+      "commandName": "Executable",
+      "executablePath": "dotnet",
+      "commandLineArgs": "run --project \"C:\\Users\\Howard\\Documents\\VSProjects\\ChurchTimeCards\\ChurchTimeCards.csproj\"",
+      "workingDirectory": "C:\\Users\\Howard\\Documents\\VSProjects\\ChurchTimeCards",
+      "launchBrowser": false
+    }
+  }
+}

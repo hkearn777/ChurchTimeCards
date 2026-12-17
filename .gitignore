@@ -1,0 +1,27 @@
+## Sensitive files - DO NOT COMMIT
+credentials.json
+appsettings.Development.json
+
+## Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+## Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Ll]ogs/
+*.log
+
+## NuGet
+*.nupkg
+*.snupkg
+**/packages/*
+
+## OS/editor
+.vscode/
