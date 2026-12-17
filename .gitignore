@@ -1,6 +1,7 @@
 ## Sensitive files - DO NOT COMMIT
 credentials.json
 appsettings.Development.json
+DeployBatch-ChurchTimeCards.bat
 
 ## Visual Studio
 .vs/
