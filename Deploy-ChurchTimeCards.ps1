@@ -1,9 +1,12 @@
+param(
+    [string]$SpreadsheetId = $env:TIMECARDS_SPREADSHEET_ID
+)
+
 $ErrorActionPreference = "Stop"
 
 $ServiceName = "church-time-cards"
 $Region = "us-central1"
 $SecretName = "ctc-google-credentials"
-$SpreadsheetId = "1jyw2coXyjq9H6dRpHdjAynX8XiJI9IXncqNnGy7vKms"
 $ApplicationName = "Church Time Cards"
 $scriptPath = Split-Path -Parent $MyInvocation.MyCommand.Path
 
@@ -19,6 +22,10 @@ if (-not (Test-Path "credentials.json")) {
 
 if (-not (Test-Path "Dockerfile")) {
 	throw "Dockerfile was not found in the project directory."
+}
+
+if ([string]::IsNullOrWhiteSpace($SpreadsheetId)) {
+	throw "Set TIMECARDS_SPREADSHEET_ID or run the script with -SpreadsheetId YOUR_SPREADSHEET_ID."
 }
 
 $projectId = (& gcloud config get-value project 2>$null).Trim()

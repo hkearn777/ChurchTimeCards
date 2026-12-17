@@ -1,6 +1,6 @@
 # Church Time Cards
 
-A responsive ASP.NET Core web application for church employee time-card entry. The application uses Google Sheets for configuration, employee records, and time entries.
+A web application for church employee time-card entry. The application uses Google Sheets for configuration, employee records, and time entries.
 
 ## Current Features
 
@@ -83,13 +83,17 @@ cd ChurchTimeCards
 
 `credentials.json` is ignored by Git and must never be committed.
 
-3. Confirm the spreadsheet ID in `appsettings.json`:
+3. Create an ignored `appsettings.Development.json` file in the project root and provide the private spreadsheet ID:
 
 ```json
-"TimeCards": {
-  "SpreadsheetId": "1jyw2coXyjq9H6dRpHdjAynX8XiJI9IXncqNnGy7vKms"
+{
+  "TimeCards": {
+    "SpreadsheetId": "YOUR_SPREADSHEET_ID"
+  }
 }
 ```
+
+`appsettings.Development.json` is ignored by Git. The spreadsheet ID is an identifier rather than a credential, but keeping it out of the public repository reduces unnecessary exposure.
 
 4. Run the app:
 
@@ -119,9 +123,10 @@ gcloud config set project YOUR_GCP_PROJECT_ID
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com artifactregistry.googleapis.com
 ```
 
-Deploy from PowerShell:
+Set the spreadsheet ID for deployment (or pass `-SpreadsheetId` directly):
 
 ```powershell
+$env:TIMECARDS_SPREADSHEET_ID = "YOUR_SPREADSHEET_ID"
 .\Deploy-ChurchTimeCards.ps1
 ```
 
