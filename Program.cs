@@ -12,8 +12,8 @@ app.MapGet("/", async (HttpContext context, GoogleSheetsService sheetsService) =
     try
     {
         var userIp = GetClientIpAddress(context);
-        var churchIps = await sheetsService.GetChurchPublicIpAddressesAsync();
-        var isOnsite = IpMatches(userIp, churchIps);
+        var churchIp = await sheetsService.GetChurchPublicIpAddressAsync();
+        var isOnsite = IpMatches(userIp, churchIp);
 
         var html = BuildHomePage(userIp, DateTimeOffset.Now, isOnsite);
         return Results.Content(html, "text/html");
@@ -30,8 +30,8 @@ app.MapPost("/punch", async (HttpContext context, GoogleSheetsService sheetsServ
     try
     {
         var userIp = GetClientIpAddress(context);
-        var churchIps = await sheetsService.GetChurchPublicIpAddressesAsync();
-        var isOnsite = IpMatches(userIp, churchIps);
+        var churchIp = await sheetsService.GetChurchPublicIpAddressAsync();
+        var isOnsite = IpMatches(userIp, churchIp);
 
         if (!isOnsite)
         {
@@ -100,89 +100,22 @@ static string GetClientIpAddress(HttpContext context)
         return "Unknown";
     }
 
-    if (address.IsIPv4MappedToIPv6)
-    {
-        address = address.MapToIPv4();
-    }
-
     return address.ToString();
 }
 
-static bool IpMatches(string userIp, ChurchPublicIpAddresses churchIps)
+static bool IpMatches(string userIp, string churchIp)
 {
-    if (!IPAddress.TryParse(userIp, out var userAddress))
+    if (!IPAddress.TryParse(userIp, out var userAddress) || !IPAddress.TryParse(churchIp, out var churchAddress))
     {
         return false;
     }
 
-    if (userAddress.IsIPv4MappedToIPv6)
-    {
-        userAddress = userAddress.MapToIPv4();
-    }
-
-    var configuredAddress = userAddress.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
-        ? churchIps.IPv4
-        : churchIps.IPv6;
-
-    if (string.IsNullOrWhiteSpace(configuredAddress))
-    {
-        return false;
-    }
-
-    var configuredParts = configuredAddress.Split('/', 2, StringSplitOptions.TrimEntries);
-    if (!IPAddress.TryParse(configuredParts[0], out var churchAddress))
-    {
-        return false;
-    }
-
-    if (configuredParts.Length == 1)
-    {
-        return userAddress.AddressFamily == churchAddress.AddressFamily
-            && (userAddress.Equals(churchAddress)
-                || (IPAddress.IsLoopback(userAddress) && IPAddress.IsLoopback(churchAddress)));
-    }
-
-    if (!int.TryParse(configuredParts[1], out var prefixLength))
-    {
-        return false;
-    }
-
-    return IsInIpNetwork(userAddress, churchAddress, prefixLength);
-}
-
-static bool IsInIpNetwork(IPAddress address, IPAddress network, int prefixLength)
-{
-    if (address.AddressFamily != network.AddressFamily)
-    {
-        return false;
-    }
-
-    var addressBytes = address.GetAddressBytes();
-    var networkBytes = network.GetAddressBytes();
-    var maximumPrefixLength = addressBytes.Length * 8;
-    if (prefixLength < 0 || prefixLength > maximumPrefixLength)
-    {
-        return false;
-    }
-
-    var fullBytes = prefixLength / 8;
-    var remainingBits = prefixLength % 8;
-
-    for (var index = 0; index < fullBytes; index++)
-    {
-        if (addressBytes[index] != networkBytes[index])
-        {
-            return false;
-        }
-    }
-
-    if (remainingBits == 0)
+    if (IPAddress.IsLoopback(userAddress) && IPAddress.IsLoopback(churchAddress))
     {
         return true;
     }
 
-    var mask = (byte)(0xFF << (8 - remainingBits));
-    return (addressBytes[fullBytes] & mask) == (networkBytes[fullBytes] & mask);
+    return userAddress.Equals(churchAddress);
 }
 
 static string BuildHomePage(

@@ -7,7 +7,6 @@ using Google.Apis.Sheets.v4.Data;
 namespace ChurchTimeCards.Services;
 
 public sealed record EmployeeValidationResult(bool Exists, bool IsActive, int RowNumber);
-public sealed record ChurchPublicIpAddresses(string? IPv4, string? IPv6);
 
 public sealed class GoogleSheetsService
 {
@@ -21,7 +20,7 @@ public sealed class GoogleSheetsService
         _logger = logger;
     }
 
-    public async Task<ChurchPublicIpAddresses> GetChurchPublicIpAddressesAsync()
+    public async Task<string> GetChurchPublicIpAddressAsync()
     {
         var spreadsheetId = GetTimeCardsSpreadsheetId();
         var service = await GetSheetsServiceAsync();
@@ -33,55 +32,24 @@ public sealed class GoogleSheetsService
             throw new InvalidOperationException("Config tab must include OptionId/OptionValue rows.");
         }
 
-        string? ipv4 = null;
-        string? ipv6 = null;
-
         foreach (var row in values.Skip(1))
         {
             var optionId = row.Count > 0 ? row[0]?.ToString()?.Trim() : string.Empty;
+            if (!string.Equals(optionId, "IPAddress", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var optionValue = row.Count > 1 ? row[1]?.ToString()?.Trim() : string.Empty;
-
-            if (string.Equals(optionId, "IPAddress", StringComparison.OrdinalIgnoreCase))
+            if (!IPAddress.TryParse(optionValue, out var ipAddress) || ipAddress.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
             {
-                ipv4 = ParseConfiguredIpAddress(optionValue, "IPAddress", System.Net.Sockets.AddressFamily.InterNetwork);
+                throw new InvalidOperationException("Config OptionId 'IPAddress' must contain a valid IPv4 address in OptionValue.");
             }
-            else if (string.Equals(optionId, "IPAddressV6", StringComparison.OrdinalIgnoreCase))
-            {
-                ipv6 = ParseConfiguredIpAddress(optionValue, "IPAddressV6", System.Net.Sockets.AddressFamily.InterNetworkV6);
-            }
-        }
 
-        if (string.IsNullOrWhiteSpace(ipv4) && string.IsNullOrWhiteSpace(ipv6))
-        {
-            throw new InvalidOperationException("Config tab must contain IPAddress, IPAddressV6, or both.");
-        }
-
-        return new ChurchPublicIpAddresses(ipv4, ipv6);
-    }
-
-    private static string ParseConfiguredIpAddress(
-        string value,
-        string optionId,
-        System.Net.Sockets.AddressFamily expectedFamily)
-    {
-        var parts = value.Split('/', 2, StringSplitOptions.TrimEntries);
-        if (!IPAddress.TryParse(parts[0], out var ipAddress) || ipAddress.AddressFamily != expectedFamily)
-        {
-            throw new InvalidOperationException($"Config OptionId '{optionId}' does not contain a valid {expectedFamily} address or CIDR prefix.");
-        }
-
-        if (parts.Length == 1)
-        {
             return ipAddress.ToString();
         }
 
-        var maximumPrefixLength = expectedFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 32 : 128;
-        if (!int.TryParse(parts[1], out var prefixLength) || prefixLength < 0 || prefixLength > maximumPrefixLength)
-        {
-            throw new InvalidOperationException($"Config OptionId '{optionId}' has an invalid CIDR prefix length.");
-        }
-
-        return $"{ipAddress}/{prefixLength}";
+        throw new InvalidOperationException("Config tab is missing OptionId 'IPAddress'.");
     }
 
     public async Task<int> CreateTimeEntryAsync(string employeeId, string action, string? comments)

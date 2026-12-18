@@ -6,7 +6,7 @@ A web application for church employee time-card entry. The application uses Goog
 
 - Responsive HTML and CSS for desktop and mobile browsers
 - Displays the requester's public IP address and current date/time
-- Limits time entry to the configured church IP address or IPv6 network
+- Limits time entry to the configured church IPv4 public address
 - Validates Employee ID against the `Employees` worksheet
 - Requires employees to have `Active = Yes`
 - Supports punch `IN` and `OUT` actions
@@ -33,9 +33,6 @@ Row 1 contains `OptionId` and `OptionValue`.
 | OptionId | Purpose |
 | --- | --- |
 | `IPAddress` | Church public IPv4 address |
-| `IPAddressV6` | Church public IPv6 address or CIDR prefix, such as `2603:xxxx:xxxx:xxxx::/64` |
-
-`IPAddressV6` is optional until the church network's IPv6 prefix is confirmed. Do not use a link-local address beginning with `fe80::`.
 
 ### `Employees` worksheet
 
@@ -105,7 +102,7 @@ For Visual Studio environments affected by browser-refresh startup issues, selec
 
 ## Local Network Testing
 
-A request sent to the local app is received as loopback (`::1` or `127.0.0.1`). The application treats IPv4 and IPv6 loopback addresses as equivalent, so either loopback value can be temporarily used in the `IPAddress` configuration during local testing.
+A request sent to the local app is received as a loopback address. For local testing, you can temporarily set `IPAddress` to `127.0.0.1` in your local configuration.
 
 ## Google Cloud Deployment
 
@@ -137,7 +134,7 @@ At runtime, credentials are provided through `GOOGLE_CREDENTIALS_JSON`; the loca
 ## How a Punch Works
 
 1. The server reads the requester's public IP address.
-2. The configured church IPv4 or IPv6 network is checked.
+2. The configured church IPv4 public address is checked.
 3. The employee ID must exist in `Employees` column A.
 4. `Employees` column F must equal `Yes`.
 5. The punch action and optional comments are appended to `TimeEntries`.
@@ -146,7 +143,6 @@ At runtime, credentials are provided through `GOOGLE_CREDENTIALS_JSON`; the loca
 
 ## Future Work
 
-- Finalize the church's public IPv6 prefix with the network administrator
 - Add payroll calculation and reporting routes
 - Add administrative correction workflows
 - Add automated tests and deployment checks
